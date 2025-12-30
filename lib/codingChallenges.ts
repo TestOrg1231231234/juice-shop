@@ -43,6 +43,10 @@ export const findFilesWithCodeChallenges = async (paths: readonly string[]): Pro
   return matches
 }
 
+function escapeRegExp (str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\]/g, '\$&')
+}
+
 function getCodeChallengesFromFile (file: FileMatch) {
   const fileContent = file.content
 
@@ -56,26 +60,32 @@ function getCodeChallengesFromFile (file: FileMatch) {
 }
 
 function getCodingChallengeFromFileContent (source: string, challengeKey: string) {
-  const snippets = source.match(`[/#]{0,2} vuln-code-snippet start.*${challengeKey}([^])*vuln-code-snippet end.*${challengeKey}`)
+  const escapedKey = escapeRegExp(challengeKey)
+  const snippets = source.match(`[/#]{0,2} vuln-code-snippet start.*${escapedKey}([^])*vuln-code-snippet end.*${escapedKey}`)
   if (snippets == null) {
     throw new BrokenBoundary('Broken code snippet boundaries for: ' + challengeKey)
   }
   let snippet = snippets[0] // TODO Currently only a single code snippet is supported
-  snippet = snippet.replace(/\s?[/#]{0,2} vuln-code-snippet start.*[\r\n]{0,2}/g, '')
+  snippet = snippet.replace(/\s?[/#]{0,2} vuln-code-snippet start.*[
+]{0,2}/g, '')
   snippet = snippet.replace(/\s?[/#]{0,2} vuln-code-snippet end.*/g, '')
-  snippet = snippet.replace(/.*[/#]{0,2} vuln-code-snippet hide-line[\r\n]{0,2}/g, '')
-  snippet = snippet.replace(/.*[/#]{0,2} vuln-code-snippet hide-start([^])*[/#]{0,2} vuln-code-snippet hide-end[\r\n]{0,2}/g, '')
+  snippet = snippet.replace(/.*[/#]{0,2} vuln-code-snippet hide-line[
+]{0,2}/g, '')
+  snippet = snippet.replace(/.*[/#]{0,2} vuln-code-snippet hide-start([^])*[/#]{0,2} vuln-code-snippet hide-end[
+]{0,2}/g, '')
   snippet = snippet.trim()
 
-  let lines = snippet.split('\r\n')
-  if (lines.length === 1) lines = snippet.split('\n')
-  if (lines.length === 1) lines = snippet.split('\r')
+  let lines = snippet.split('
+')
+  if (lines.length === 1) lines = snippet.split('
+')
+  if (lines.length === 1) lines = snippet.split('')
   const vulnLines = []
   const neutralLines = []
   for (let i = 0; i < lines.length; i++) {
-    if (new RegExp(`vuln-code-snippet vuln-line.*${challengeKey}`).exec(lines[i]) != null) {
+    if (new RegExp(`vuln-code-snippet vuln-line.*${escapedKey}`).exec(lines[i]) != null) {
       vulnLines.push(i + 1)
-    } else if (new RegExp(`vuln-code-snippet neutral-line.*${challengeKey}`).exec(lines[i]) != null) {
+    } else if (new RegExp(`vuln-code-snippet neutral-line.*${escapedKey}`).exec(lines[i]) != null) {
       neutralLines.push(i + 1)
     }
   }
