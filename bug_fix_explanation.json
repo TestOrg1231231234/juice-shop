@@ -1,0 +1,17 @@
+{
+  "vulnerability_type": "CWE-601",
+  "file_path": "routes/redirect.ts",
+  "bug_fix_explanation": "The application had an open redirect vulnerability (CWE-601) where user-supplied input could redirect users to arbitrary external URLs, enabling phishing attacks and credential theft. The root cause was that the validation logic used `url.includes(allowedUrl)` which only checked if an allowlist URL appeared as a substring anywhere in the redirect target—allowing malicious URLs like `http://evil.com/?fake=https://github.com/juice-shop` to pass validation.
+
+The fix implements comprehensive URL validation through a new `isValidRedirectUrl()` function that enforces multiple security layers:
+
+1. **Relative URL Support (Preferred)**: Allows relative URLs (e.g., `/profile`, `../admin`) which are inherently safe as they redirect within the same origin. Blocks protocol-relative URLs (`//evil.com`) that could bypass same-origin restrictions.
+
+2. **Protocol Restriction**: For absolute URLs, strictly validates that only `http:` and `https:` protocols are allowed, blocking dangerous protocols like `javascript:`, `data:`, `file:`, and `vbscript:`.
+
+3. **Strict Allowlist Validation**: Validates that absolute URLs must start with an exact match from the allowlist, not just contain the allowlist URL as a substring. Additionally verifies that the character immediately following the allowlist URL is a valid path separator (`/`, `?`, `#`) or end-of-string, preventing domain hijacking attacks like `https://github.com-evil.com/juice-shop`.
+
+4. **URL Parsing Validation**: Uses the native `URL` constructor to parse and validate URL structure, automatically rejecting malformed URLs.
+
+This multi-layered approach completely eliminates the open redirect vulnerability while preserving the application's legitimate redirect functionality for allowlisted domains and the existing challenge mechanics for the cryptocurrency and redirect challenges. The fix follows OWASP security best practices by implementing defense-in-depth with input validation, strict allowlist enforcement, and protocol restrictions."
+}
